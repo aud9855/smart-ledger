@@ -13,6 +13,5 @@ create table if not exists public.payday_overrides (
 
 alter table public.payday_overrides enable row level security;
 
--- 다른 테이블과 같은 정책 (보안 작업 때 함께 잠금 예정)
+-- 누구나 접근하던 예전 정책은 지우기만 한다. 주인만 허용하는 정책은 마지막에 schema_auth.sql로 만든다.
 drop policy if exists "Allow all operations on payday_overrides" on public.payday_overrides;
-create policy "Allow all operations on payday_overrides" on public.payday_overrides for all using (true) with check (true);

@@ -31,6 +31,7 @@ import { PeriodSettingsModal } from './components/PeriodSettingsModal';
 import { AccountBalances } from './components/AccountBalances';
 import { AutoRecordModal } from './components/AutoRecordModal';
 import { isAutoRecordSupported, syncAutoRecordConnection } from './lib/autoRecord';
+import { PIN_KEY, signOut } from './lib/auth';
 import { PlusCircle, ListOrdered, Loader2 } from 'lucide-react';
 
 const PERIOD_MODE_KEY = 'smart_ledger_period_mode';
@@ -74,10 +75,10 @@ export const App: React.FC = () => {
   const [mobileTab, setMobileTab] = useState<'input' | 'feed'>('input');
 
   const [savedPin, setSavedPin] = useState<string | null>(() => {
-    return localStorage.getItem('smart_ledger_pin');
+    return localStorage.getItem(PIN_KEY);
   });
   const [isLocked, setIsLocked] = useState<boolean>(() => {
-    return !!localStorage.getItem('smart_ledger_pin');
+    return !!localStorage.getItem(PIN_KEY);
   });
 
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
@@ -231,7 +232,7 @@ export const App: React.FC = () => {
   };
 
   const handleSavePin = (pin: string) => {
-    localStorage.setItem('smart_ledger_pin', pin);
+    localStorage.setItem(PIN_KEY, pin);
     setSavedPin(pin);
   };
 
@@ -372,6 +373,7 @@ export const App: React.FC = () => {
         onSuccess={() => setIsLocked(false)}
         savedPin={savedPin}
         onSavePin={handleSavePin}
+        onSignOut={signOut}
       />
     </div>
   );

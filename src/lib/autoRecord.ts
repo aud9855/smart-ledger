@@ -55,11 +55,14 @@ export interface AutoRecordSettings {
 
 export interface AutoRecordStatus extends AutoRecordSettings {
   hasAccess: boolean;
+  hasSession: boolean; // false면 다시 로그인해야 전송됨
   log: AutoRecordLogEntry[];
 }
 
 interface AutoRecordPlugin {
   setConnection(options: { url: string; apiKey: string }): Promise<void>;
+  setSession(options: { accessToken: string; refreshToken: string; expiresAt: number }): Promise<void>;
+  clearSession(): Promise<void>;
   getStatus(): Promise<AutoRecordStatus>;
   saveSettings(settings: AutoRecordSettings): Promise<void>;
   listApps(): Promise<{ apps: { packageName: string; label: string }[] }>;

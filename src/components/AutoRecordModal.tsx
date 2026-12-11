@@ -10,6 +10,7 @@ import {
   guessAccount,
   maskNumbers,
 } from '../lib/autoRecord';
+import { signOut } from '../lib/auth';
 
 interface AutoRecordModalProps {
   isOpen: boolean;
@@ -190,6 +191,21 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
                   className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition"
                 >
                   알림 접근 허용하러 가기
+                </button>
+              </div>
+            )}
+
+            {!status.hasSession && (
+              <div className="p-4 rounded-2xl bg-amber-50 border border-amber-100 space-y-3">
+                <p className="flex items-start gap-2 text-xs font-semibold text-amber-800">
+                  <AlertTriangle className="w-4 h-4 shrink-0" />
+                  자동 등록용 로그인이 풀렸습니다. 다시 로그인하면 밀린 거래까지 등록됩니다.
+                </p>
+                <button
+                  onClick={signOut}
+                  className="w-full py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-bold text-xs transition"
+                >
+                  다시 로그인하기
                 </button>
               </div>
             )}

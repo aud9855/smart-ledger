@@ -40,20 +40,17 @@ create index if not exists idx_transactions_transacted_at on public.transactions
 create index if not exists idx_transactions_type on public.transactions (type);
 create index if not exists idx_transactions_category_name on public.transactions (category_name);
 
--- 5. Row Level Security (RLS) 활성화 및 누구나/익명 키 접근 허용 정책
+-- 5. Row Level Security (RLS) 활성화
 alter table public.categories enable row level security;
 alter table public.transactions enable row level security;
 alter table public.budgets enable row level security;
 
--- 기존 정책이 있을 경우 삭제 후 재생성
+-- 누구나 접근하던 예전 정책은 지우기만 한다. 주인만 허용하는 정책은 마지막에 schema_auth.sql로 만든다.
 drop policy if exists "Allow all operations on categories" on public.categories;
-create policy "Allow all operations on categories" on public.categories for all using (true) with check (true);
 
 drop policy if exists "Allow all operations on transactions" on public.transactions;
-create policy "Allow all operations on transactions" on public.transactions for all using (true) with check (true);
 
 drop policy if exists "Allow all operations on budgets" on public.budgets;
-create policy "Allow all operations on budgets" on public.budgets for all using (true) with check (true);
 
 -- 6. Supabase Realtime (실시간 동기화) 활성화
 do $$

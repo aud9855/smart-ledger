@@ -15,6 +15,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import java.io.IOException;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -23,10 +24,12 @@ import java.util.Set;
 public class AutoRecordPlugin extends Plugin {
 
     private AutoRecordStore store;
+    private LoginSession session;
 
     @Override
     public void load() {
         store = new AutoRecordStore(getContext());
+        session = new LoginSession(getContext());
     }
 
     /** 앱을 열 때마다 Supabase 주소와 키를 알림 서비스에 전달 */
@@ -42,6 +45,36 @@ public class AutoRecordPlugin extends Plugin {
         call.resolve();
     }
 
+    /** 로그인할 때 알림 서비스 전용 세션을 받고, 밀린 거래를 전송한다 */
+    @PluginMethod
+    public void setSession(PluginCall call) {
+        String accessToken = call.getString("accessToken", "");
+        String refreshToken = call.getString("refreshToken", "");
+        long expiresAt = call.getData().optLong("expiresAt");
+        if (accessToken.isEmpty() || refreshToken.isEmpty()) {
+            call.reject("로그인 정보가 없습니다.");
+            return;
+        }
+        new Thread(() -> {
+            try {
+                session.save(accessToken, refreshToken, expiresAt);
+            } catch (IOException e) {
+                call.reject("로그인 정보를 저장하지 못했습니다.", e);
+                return;
+            }
+            call.resolve();
+            TransactionSender.sendOrSchedule(getContext());
+        }).start();
+    }
+
+    @PluginMethod
+    public void clearSession(PluginCall call) {
+        new Thread(() -> {
+            session.signOut();
+            call.resolve();
+        }).start();
+    }
+
     @PluginMethod
     public void getStatus(PluginCall call) {
         Context context = getContext();
@@ -50,6 +83,7 @@ public class AutoRecordPlugin extends Plugin {
             "hasAccess",
             NotificationManagerCompat.getEnabledListenerPackages(context).contains(context.getPackageName())
         );
+        result.put("hasSession", session.exists());
         result.put("enabled", store.isEnabled());
         result.put("apps", store.getApps());
         result.put("transferWords", store.getTransferWordsJson());

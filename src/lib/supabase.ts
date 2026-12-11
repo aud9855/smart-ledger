@@ -2,14 +2,17 @@ import { createClient } from '@supabase/supabase-js';
 import { Transaction, Category, Budget, AccountBalance } from '../types';
 import { PaydayOverrides } from './date';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
+export const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+export const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || '';
 
 if (!supabaseUrl || !supabaseAnonKey) {
   console.warn('⚠️ Supabase URL 또는 Anon Key가 설정되지 않았습니다. .env 파일을 확인해주세요.');
 }
 
-export const supabase = createClient(supabaseUrl, supabaseAnonKey);
+export const supabase = createClient(supabaseUrl, supabaseAnonKey, {
+  // 이메일·비밀번호 로그인만 쓰므로 주소창의 토큰은 받지 않는다
+  auth: { detectSessionInUrl: false },
+});
 
 // ==========================================
 // 거래 내역 (Transactions) API

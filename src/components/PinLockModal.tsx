@@ -6,6 +6,7 @@ interface PinLockModalProps {
   onSuccess: () => void;
   savedPin: string | null;
   onSavePin: (pin: string) => void;
+  onSignOut: () => Promise<void>;
 }
 
 export const PinLockModal: React.FC<PinLockModalProps> = ({
@@ -13,6 +14,7 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
   onSuccess,
   savedPin,
   onSavePin,
+  onSignOut,
 }) => {
   const [pin, setPin] = useState('');
   const [confirmPin, setConfirmPin] = useState('');
@@ -139,6 +141,17 @@ export const PinLockModal: React.FC<PinLockModalProps> = ({
             <Delete className="w-5 h-5" />
           </button>
         </div>
+
+        <button
+          onClick={() => {
+            if (confirm('이 기기에서 로그아웃할까요? PIN도 함께 지워지고, 다시 들어오려면 비밀번호가 필요합니다.')) {
+              onSignOut();
+            }
+          }}
+          className="mt-6 text-xs font-semibold text-slate-400 hover:text-slate-600 underline underline-offset-2"
+        >
+          {savedPin ? 'PIN을 잊었어요 · 로그아웃' : '로그아웃'}
+        </button>
       </div>
     </div>
   );
