@@ -113,6 +113,8 @@ public final class NotificationParser {
         "|(신한|우체국|카카오페이)\\S*\\s.*?[0-9]{1,2}/[0-9]{1,2})"
     );
 
+    private static final Pattern BANK_NAME = Pattern.compile("신한|우체국");
+
     private NotificationParser() {}
 
     /** 인증번호처럼 기록으로도 남기면 안 되는 알림 */
@@ -133,6 +135,24 @@ public final class NotificationParser {
         Matcher byBody = SHARED_APP_BODY.matcher(normalize(WEB_SENT.matcher(nonNull(body)).replaceAll(" ")));
         if (!byBody.find()) return null;
         return byBody.group(1) != null ? byBody.group(1) : byBody.group(2);
+    }
+
+    /**
+     * 토스·삼성 월렛처럼 여러 계좌와 카드를 모아 알려주는 금융 앱에서 어느 계좌 알림인지 찾는다.
+     * 대화가 섞이지 않으므로 문구 어디에 있는 은행 이름이든 인정한다.
+     *
+     * @return 계좌 이름, 은행 이름이 없거나 두 곳 이상이라 확실하지 않으면 null
+     */
+    public static String detectAccountInFinanceApp(String title, String body) {
+        String text = join(title, body);
+        String found = null;
+        Matcher m = BANK_NAME.matcher(text);
+        while (m.find()) {
+            if (found != null && !found.equals(m.group())) return null;
+            found = m.group();
+        }
+        if (found != null) return found;
+        return text.contains("카카오페이") ? "카카오페이" : null;
     }
 
     /**

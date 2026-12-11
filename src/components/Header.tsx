@@ -22,7 +22,7 @@ interface HeaderProps {
   onOpenPeriodSettings: () => void;
   viewMode: 'mobile' | 'desktop';
   onToggleViewMode: () => void;
-  onLock: () => void;
+  onOpenLockSettings: () => void;
   onOpenAutoRecord?: () => void; // 안드로이드 앱에서만 전달
   isRealtimeConnected: boolean;
 }
@@ -35,7 +35,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenPeriodSettings,
   viewMode,
   onToggleViewMode,
-  onLock,
+  onOpenLockSettings,
   onOpenAutoRecord,
   isRealtimeConnected,
 }) => {
@@ -153,11 +153,11 @@ export const Header: React.FC<HeaderProps> = ({
             </button>
           )}
 
-          {/* PIN 잠금 버튼 */}
+          {/* 화면 잠금 (지금 잠그기, 방식 변경, 로그아웃) */}
           <button
-            onClick={onLock}
+            onClick={onOpenLockSettings}
             className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95"
-            title="가계부 잠금"
+            title="화면 잠금"
           >
             <Lock className="w-4 h-4" />
           </button>

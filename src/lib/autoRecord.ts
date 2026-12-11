@@ -7,7 +7,7 @@ import { PaymentMethod } from '../types';
 // 여기서는 설정과 처리 기록만 주고받는다.
 // ==========================================
 
-/** 'auto'는 문자·카카오톡처럼 여러 은행 알림이 섞여 오는 앱 (문구를 보고 계좌 판별) */
+/** 'auto'는 문자·카카오톡·토스·삼성 월렛처럼 여러 은행 알림이 섞여 오는 앱 (문구를 보고 계좌 판별) */
 export type AutoRecordAccount = Exclude<PaymentMethod, '현금'> | 'auto';
 
 export const AUTO_RECORD_ACCOUNTS: { value: AutoRecordAccount; label: string }[] = [

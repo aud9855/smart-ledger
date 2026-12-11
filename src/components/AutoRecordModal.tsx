@@ -271,6 +271,7 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
               </div>
               <p className="text-[11px] text-slate-400">
                 문자·카카오톡은 &lsquo;문구로 판별&rsquo;로 두세요. 은행 알림만 골라 읽고 대화는 저장하지 않습니다.
+                토스·삼성 월렛은 한 계좌에만 연결해 쓴다면 그 계좌를 직접 고르는 편이 정확합니다.
               </p>
             </section>
 
