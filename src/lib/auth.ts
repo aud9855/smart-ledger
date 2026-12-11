@@ -1,8 +1,7 @@
 import { createClient, isAuthApiError, isAuthRetryableFetchError } from '@supabase/supabase-js';
 import { supabase, supabaseUrl, supabaseAnonKey } from './supabase';
 import { AutoRecord, isAutoRecordSupported, syncAutoRecordConnection } from './autoRecord';
-
-export const PIN_KEY = 'smart_ledger_pin';
+import { clearScreenLock } from './screenLock';
 
 function toMessage(error: unknown): string {
   if (isAuthRetryableFetchError(error)) return '인터넷 연결을 확인한 뒤 다시 시도해주세요.';
@@ -56,8 +55,8 @@ async function signInWithAutoRecord(email: string, password: string) {
 }
 
 /**
- * 이 기기에서만 로그아웃하고 PIN도 지운다 (다시 들어오려면 비밀번호가 필요).
- * 오프라인 등으로 실패하면 알려주고 로그인과 PIN을 모두 그대로 둔다.
+ * 이 기기에서만 로그아웃하고 화면 잠금도 지운다 (다시 들어오려면 비밀번호가 필요).
+ * 오프라인 등으로 실패하면 알려주고 로그인과 화면 잠금을 모두 그대로 둔다.
  */
 export async function signOut(): Promise<void> {
   // 기본값(global)은 다른 기기까지 모두 로그아웃시키므로 local을 쓴다
@@ -73,8 +72,8 @@ export async function signOut(): Promise<void> {
     alert('로그아웃하지 못했습니다. 인터넷 연결을 확인한 뒤 다시 시도해주세요.');
     return;
   }
-  // 로그인이 유지된 채 PIN만 지워지면 잠금을 우회할 수 있으므로 반드시 로그아웃 성공 후에 지운다
-  localStorage.removeItem(PIN_KEY);
+  // 로그인이 유지된 채 화면 잠금만 지워지면 잠금을 우회할 수 있으므로 반드시 로그아웃 성공 후에 지운다
+  clearScreenLock();
   if (!isAutoRecordSupported) return;
   try {
     await AutoRecord.clearSession();

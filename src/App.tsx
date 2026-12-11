@@ -25,13 +25,15 @@ import { MobileQuickInput } from './components/MobileQuickInput';
 import { MobileRecentFeed } from './components/MobileRecentFeed';
 import { DesktopDashboard } from './components/DesktopDashboard';
 import { TransactionModal } from './components/TransactionModal';
-import { PinLockModal } from './components/PinLockModal';
+import { LockScreen } from './components/LockScreen';
+import { LockSettingsModal } from './components/LockSettingsModal';
 import { PwaInstallPrompt } from './components/PwaInstallPrompt';
 import { PeriodSettingsModal } from './components/PeriodSettingsModal';
 import { AccountBalances } from './components/AccountBalances';
 import { AutoRecordModal } from './components/AutoRecordModal';
 import { isAutoRecordSupported, syncAutoRecordConnection } from './lib/autoRecord';
-import { PIN_KEY, signOut } from './lib/auth';
+import { signOut } from './lib/auth';
+import { useScreenLock } from './lib/screenLock';
 import { PlusCircle, ListOrdered, Loader2 } from 'lucide-react';
 
 const PERIOD_MODE_KEY = 'smart_ledger_period_mode';
@@ -74,12 +76,8 @@ export const App: React.FC = () => {
   });
   const [mobileTab, setMobileTab] = useState<'input' | 'feed'>('input');
 
-  const [savedPin, setSavedPin] = useState<string | null>(() => {
-    return localStorage.getItem(PIN_KEY);
-  });
-  const [isLocked, setIsLocked] = useState<boolean>(() => {
-    return !!localStorage.getItem(PIN_KEY);
-  });
+  const screenLock = useScreenLock();
+  const [isLockSettingsOpen, setIsLockSettingsOpen] = useState(false);
 
   const [isTxModalOpen, setIsTxModalOpen] = useState(false);
   const [editingTx, setEditingTx] = useState<Transaction | null>(null);
@@ -231,11 +229,6 @@ export const App: React.FC = () => {
     });
   };
 
-  const handleSavePin = (pin: string) => {
-    localStorage.setItem(PIN_KEY, pin);
-    setSavedPin(pin);
-  };
-
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col font-sans">
       {/* PWA 설치 유도 배너 */}
@@ -250,7 +243,7 @@ export const App: React.FC = () => {
         onOpenPeriodSettings={() => setIsPeriodSettingsOpen(true)}
         viewMode={viewMode}
         onToggleViewMode={() => setViewMode(prev => (prev === 'mobile' ? 'desktop' : 'mobile'))}
-        onLock={() => setIsLocked(true)}
+        onOpenLockSettings={() => setIsLockSettingsOpen(true)}
         onOpenAutoRecord={isAutoRecordSupported ? () => setIsAutoRecordOpen(true) : undefined}
         isRealtimeConnected={isRealtimeConnected}
       />
@@ -368,13 +361,34 @@ export const App: React.FC = () => {
         <AutoRecordModal isOpen={isAutoRecordOpen} onClose={() => setIsAutoRecordOpen(false)} />
       )}
 
-      <PinLockModal
-        isOpen={isLocked}
-        onSuccess={() => setIsLocked(false)}
-        savedPin={savedPin}
-        onSavePin={handleSavePin}
+      <LockSettingsModal
+        isOpen={isLockSettingsOpen}
+        onClose={() => setIsLockSettingsOpen(false)}
+        lock={screenLock.lock}
+        keepUnlocked={screenLock.keepUnlocked}
+        onChangeKeepUnlocked={screenLock.setKeepUnlocked}
+        onLockNow={() => {
+          setIsLockSettingsOpen(false);
+          screenLock.lockNow();
+        }}
+        onEditLock={() => {
+          setIsLockSettingsOpen(false);
+          screenLock.setView(screenLock.lock ? 'change' : 'setup');
+        }}
         onSignOut={signOut}
       />
+
+      {screenLock.view && (
+        <LockScreen
+          key={screenLock.view}
+          view={screenLock.view}
+          lock={screenLock.lock}
+          onUnlock={screenLock.unlock}
+          onSave={screenLock.save}
+          onCancel={() => screenLock.setView(null)}
+          onSignOut={signOut}
+        />
+      )}
     </div>
   );
 };
