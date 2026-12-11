@@ -7,6 +7,10 @@ const config: CapacitorConfig = {
   server: {
     androidScheme: 'https',
   },
+  plugins: {
+    // 앱 화면이 항상 밝으므로 휴대폰이 다크 모드여도 시계·배터리 글자를 어둡게 표시
+    SystemBars: { style: 'LIGHT' },
+  },
 };
 
 export default config;

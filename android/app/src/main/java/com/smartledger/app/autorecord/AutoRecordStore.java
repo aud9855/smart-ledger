@@ -41,7 +41,7 @@ final class AutoRecordStore {
 
     private static final int MAX_LOG = 100;
     /** DB 중복 방지 트리거와 같은 간격 */
-    private static final long REPOST_WINDOW_MS = 3 * 60 * 1000L;
+    private static final long DUPLICATE_WINDOW_MS = 3 * 60 * 1000L;
 
     private static final Object LOCK = new Object();
 
@@ -125,12 +125,22 @@ final class AutoRecordStore {
         }
     }
 
-    /** 같은 알림이 잠깐 사이 다시 뜬 경우(앱이 알림을 갱신)는 추가하지 않는다 */
+    /**
+     * 같은 알림이 잠깐 사이 다시 뜬 경우(앱이 알림을 갱신)는 추가하지 않는다.
+     * 다른 앱이 같은 결제를 이미 알렸으면 중복으로 표시해 보내지 않는다.
+     */
     boolean addEntry(JSONObject entry) {
         synchronized (LOCK) {
             JSONArray log = readLog();
             for (int i = 0; i < log.length(); i++) {
                 if (isRepost(log.optJSONObject(i), entry)) return false;
+            }
+            for (int i = 0; i < log.length(); i++) {
+                JSONObject old = log.optJSONObject(i);
+                if (isSamePaymentFromOtherApp(old, entry)) {
+                    setStatus(entry, STATUS_DUPLICATE, old.optString("appLabel") + " 알림과 같은 거래");
+                    break;
+                }
             }
             JSONArray next = new JSONArray();
             next.put(entry);
@@ -201,7 +211,22 @@ final class AutoRecordStore {
             old.optString("packageName").equals(entry.optString("packageName")) &&
             old.optString("title").equals(entry.optString("title")) &&
             old.optString("text").equals(entry.optString("text")) &&
-            Math.abs(old.optLong("postedAt") - entry.optLong("postedAt")) < REPOST_WINDOW_MS
+            Math.abs(old.optLong("postedAt") - entry.optLong("postedAt")) < DUPLICATE_WINDOW_MS
+        );
+    }
+
+    /** 앱마다 상호명을 다르게 적으므로 금액과 시각만 비교한다 (상호명이 비슷한 경우만 거르는 DB 트리거를 보완) */
+    private static boolean isSamePaymentFromOtherApp(JSONObject old, JSONObject entry) {
+        String oldStatus = old.optString("status");
+        boolean isOldRecorded =
+            STATUS_PENDING.equals(oldStatus) || STATUS_SAVED.equals(oldStatus) || STATUS_DUPLICATE.equals(oldStatus);
+        return (
+            STATUS_PENDING.equals(entry.optString("status")) &&
+            isOldRecorded &&
+            !old.optString("packageName").equals(entry.optString("packageName")) &&
+            old.optString("type").equals(entry.optString("type")) &&
+            old.optInt("amount") == entry.optInt("amount") &&
+            Math.abs(old.optLong("postedAt") - entry.optLong("postedAt")) < DUPLICATE_WINDOW_MS
         );
     }
 

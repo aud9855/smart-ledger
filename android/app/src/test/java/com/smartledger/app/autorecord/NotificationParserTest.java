@@ -124,6 +124,17 @@ public class NotificationParserTest {
     }
 
     @Test
+    public void financeAppAccountDetection() {
+        assertEquals("신한", NotificationParser.detectAccountInFinanceApp("삼성 월렛", "신한카드 4,500원 결제 스타벅스"));
+        assertEquals("우체국", NotificationParser.detectAccountInFinanceApp("3,000원 출금", "내 우체국 통장 다이소"));
+        assertEquals("카카오페이", NotificationParser.detectAccountInFinanceApp("토스", "카카오페이에서 1,000원 결제"));
+        // 은행이 함께 있으면 카카오페이는 상대방이다
+        assertEquals("신한", NotificationParser.detectAccountInFinanceApp("토스", "신한 30,000원 출금 카카오페이"));
+        assertNull(NotificationParser.detectAccountInFinanceApp("토스", "우체국 250,000원 출금 신한카드"));
+        assertNull(NotificationParser.detectAccountInFinanceApp("토스", "4,500원 결제 스타벅스"));
+    }
+
+    @Test
     public void verificationMessagesAreDetected() {
         assertTrue(NotificationParser.isVerificationMessage("신한은행", "[신한은행] 인증번호 123456"));
         assertFalse(NotificationParser.isVerificationMessage("신한은행", "출금 1,000원"));
