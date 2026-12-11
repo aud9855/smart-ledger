@@ -19,9 +19,8 @@ on conflict (name) do nothing;
 
 alter table public.accounts enable row level security;
 
--- 다른 테이블과 같은 정책 (보안 작업 때 함께 잠금 예정)
+-- 누구나 접근하던 예전 정책은 지우기만 한다. 주인만 허용하는 정책은 마지막에 schema_auth.sql로 만든다.
 drop policy if exists "Allow all operations on accounts" on public.accounts;
-create policy "Allow all operations on accounts" on public.accounts for all using (true) with check (true);
 
 -- 계좌별 현재 잔액 뷰 (security_invoker: 조회하는 사람의 RLS 권한으로 실행)
 create or replace view public.account_balances

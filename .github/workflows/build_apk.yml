@@ -42,6 +42,11 @@ jobs:
       - name: Grant Execute Permission to Gradlew
         run: chmod +x android/gradlew
 
+      - name: Run Unit Tests
+        run: |
+          cd android
+          ./gradlew :app:testDebugUnitTest --no-daemon
+
       - name: Build Android Debug APK
         run: |
           cd android

@@ -7,6 +7,7 @@ import {
   Lock,
   ReceiptText,
   Download,
+  BellRing,
 } from 'lucide-react';
 import { usePwaInstall, shouldOfferInstall, requestInstall } from '../lib/pwa';
 import { shiftMonth } from '../lib/date';
@@ -22,6 +23,7 @@ interface HeaderProps {
   viewMode: 'mobile' | 'desktop';
   onToggleViewMode: () => void;
   onLock: () => void;
+  onOpenAutoRecord?: () => void; // 안드로이드 앱에서만 전달
   isRealtimeConnected: boolean;
 }
 
@@ -34,6 +36,7 @@ export const Header: React.FC<HeaderProps> = ({
   viewMode,
   onToggleViewMode,
   onLock,
+  onOpenAutoRecord,
   isRealtimeConnected,
 }) => {
   const pwa = usePwaInstall();
@@ -48,9 +51,9 @@ export const Header: React.FC<HeaderProps> = ({
 
   return (
     <header className="sticky top-0 z-40 bg-white border-b border-slate-100 shadow-xs pt-[env(safe-area-inset-top,0px)]">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-1 sm:gap-2">
         {/* 1. 좌측 로고 & 타이틀 */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <img
             src="./icon.png"
             alt="스마트가계부"
@@ -107,7 +110,7 @@ export const Header: React.FC<HeaderProps> = ({
         </div>
 
         {/* 3. 우측 도구: 뷰 전환 & 잠금 버튼 */}
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center gap-0.5 sm:gap-1.5 shrink-0">
           {/* 모드 전환 버튼 (모바일에서는 아이콘만, 데스크탑에서는 텍스트 포함) */}
           <button
             onClick={onToggleViewMode}
@@ -136,6 +139,17 @@ export const Header: React.FC<HeaderProps> = ({
             >
               <Download className="w-4 h-4" />
               <span className="hidden md:inline">앱 설치</span>
+            </button>
+          )}
+
+          {/* 알림 자동 등록 설정 (안드로이드 앱 전용) */}
+          {onOpenAutoRecord && (
+            <button
+              onClick={onOpenAutoRecord}
+              className="p-1.5 sm:p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition active:scale-95"
+              title="알림 자동 등록"
+            >
+              <BellRing className="w-4 h-4" />
             </button>
           )}
 
