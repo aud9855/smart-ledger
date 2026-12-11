@@ -38,8 +38,9 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
   const [status, setStatus] = useState<AutoRecordStatus | null>(null);
   const [installedApps, setInstalledApps] = useState<{ packageName: string; label: string }[]>([]);
   const [wordsInput, setWordsInput] = useState('');
+  const [isWordsSaved, setIsWordsSaved] = useState(false); // 저장 직후 완료 표시
   const [notice, setNotice] = useState('');
-  // 입력칸을 벗어나며 저장하는 것과 버튼 저장이 겹쳐도 서로 덮어쓰지 않도록 최신 설정을 따로 들고 있는다
+  // 여러 설정을 연달아 바꿔도 서로 덮어쓰지 않도록 최신 설정을 따로 들고 있는다
   const settingsRef = useRef<AutoRecordSettings | null>(null);
 
   const reload = useCallback(async () => {
@@ -56,6 +57,7 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
   useEffect(() => {
     if (!isOpen) return;
     setNotice('');
+    setIsWordsSaved(false);
     AutoRecord.getStatus()
       .then(loaded => {
         settingsRef.current = loaded;
@@ -80,8 +82,10 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
 
   if (!isOpen) return null;
 
-  const save = async (changes: Partial<AutoRecordSettings>) => {
-    if (!settingsRef.current) return;
+  /** @returns 저장에 성공했으면 true */
+  const save = async (changes: Partial<AutoRecordSettings>): Promise<boolean> => {
+    if (!settingsRef.current) return false;
+    let isSaved = true;
     const { enabled, apps, transferWords } = { ...settingsRef.current, ...changes };
     settingsRef.current = { enabled, apps, transferWords };
     try {
@@ -90,8 +94,10 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
     } catch (err) {
       console.error('자동 등록 설정 저장 실패:', err);
       setNotice('설정을 저장하지 못했습니다.');
+      isSaved = false;
     }
     await reload();
+    return isSaved;
   };
 
   const addApp = (packageName: string) => {
@@ -105,13 +111,14 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
     save({ apps: status.apps.map(a => (a.packageName === packageName ? { ...a, account } : a)) });
   };
 
-  const saveWords = () => {
-    if (!status) return;
-    const transferWords = wordsInput
-      .split(',')
-      .map(w => w.trim())
-      .filter(Boolean);
-    if (transferWords.join() !== status.transferWords.join()) save({ transferWords });
+  const transferWords = wordsInput
+    .split(',')
+    .map(w => w.trim())
+    .filter(Boolean);
+  const hasUnsavedWords = !!status && transferWords.join() !== status.transferWords.join();
+
+  const saveWords = async () => {
+    if (hasUnsavedWords && (await save({ transferWords }))) setIsWordsSaved(true);
   };
 
   const copyLog = async () => {
@@ -211,20 +218,39 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
             )}
 
             {/* 2. 켜기/끄기 */}
-            <div className="flex bg-slate-100 p-1 rounded-xl">
-              {[true, false].map(value => (
-                <button
-                  key={String(value)}
-                  onClick={() => save({ enabled: value })}
-                  disabled={value && status.apps.length === 0}
-                  className={`flex-1 py-2 rounded-lg text-xs font-bold transition disabled:opacity-40 ${
-                    status.enabled === value ? 'bg-indigo-600 text-white shadow-sm' : 'text-slate-600'
+            <button
+              role="switch"
+              aria-checked={status.enabled}
+              onClick={() => save({ enabled: !status.enabled })}
+              disabled={!status.enabled && status.apps.length === 0}
+              className={`w-full flex items-center justify-between gap-3 p-4 rounded-2xl border text-left transition disabled:opacity-50 ${
+                status.enabled ? 'bg-indigo-50 border-indigo-100' : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              <span>
+                <span className={`block text-sm font-bold ${status.enabled ? 'text-indigo-700' : 'text-slate-700'}`}>
+                  {status.enabled ? '자동 등록 켜짐' : '자동 등록 꺼짐'}
+                </span>
+                <span className="block mt-0.5 text-[11px] text-slate-500">
+                  {status.enabled
+                    ? '고른 앱의 알림을 가계부에 등록합니다'
+                    : status.apps.length === 0
+                      ? '아래에서 감지할 앱을 먼저 추가해주세요'
+                      : '누르면 켜집니다. 지금은 등록하지 않습니다'}
+                </span>
+              </span>
+              <span
+                className={`relative w-12 h-7 rounded-full shrink-0 transition-colors ${
+                  status.enabled ? 'bg-indigo-600' : 'bg-slate-300'
+                }`}
+              >
+                <span
+                  className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+                    status.enabled ? 'translate-x-5' : ''
                   }`}
-                >
-                  {value ? '켜짐' : '꺼짐'}
-                </button>
-              ))}
-            </div>
+                />
+              </span>
+            </button>
 
             {/* 3. 감지할 앱 */}
             <section className="space-y-2">
@@ -278,15 +304,48 @@ export const AutoRecordModal: React.FC<AutoRecordModalProps> = ({ isOpen, onClos
             {/* 4. 내 계좌 간 이체 */}
             <section className="space-y-2">
               <h4 className="text-xs font-bold text-slate-600">내 계좌 이체로 볼 단어 (쉼표로 구분)</h4>
-              <input
-                value={wordsInput}
-                onChange={e => setWordsInput(e.target.value)}
-                onBlur={saveWords}
-                className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-sm outline-none focus:border-indigo-500"
-              />
-              <p className="text-[11px] text-slate-400">
-                상대방에 이 단어가 있으면 등록하지 않습니다. 본인 이름을 추가해두세요.
-              </p>
+              <form
+                onSubmit={e => {
+                  e.preventDefault();
+                  saveWords();
+                }}
+                className="space-y-2"
+              >
+                <input
+                  value={wordsInput}
+                  onChange={e => {
+                    setWordsInput(e.target.value);
+                    setIsWordsSaved(false);
+                  }}
+                  enterKeyHint="done"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-200 text-slate-800 text-sm outline-none focus:border-indigo-500"
+                />
+                <div className="flex items-center justify-between gap-3">
+                  <p
+                    role="status"
+                    className={`text-[11px] ${
+                      hasUnsavedWords
+                        ? 'font-semibold text-amber-700'
+                        : isWordsSaved
+                          ? 'font-semibold text-emerald-600'
+                          : 'text-slate-400'
+                    }`}
+                  >
+                    {hasUnsavedWords
+                      ? '아직 저장하지 않았습니다. 저장을 눌러주세요.'
+                      : isWordsSaved
+                        ? '저장했습니다.'
+                        : '상대방에 이 단어가 있으면 등록하지 않습니다. 본인 이름을 추가해두세요.'}
+                  </p>
+                  <button
+                    type="submit"
+                    disabled={!hasUnsavedWords}
+                    className="px-4 py-2 rounded-xl bg-indigo-600 text-white text-xs font-bold shrink-0 transition disabled:bg-slate-100 disabled:text-slate-400"
+                  >
+                    저장
+                  </button>
+                </div>
+              </form>
             </section>
 
             {/* 5. 처리 기록 */}
