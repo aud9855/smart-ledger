@@ -29,6 +29,8 @@ import { PinLockModal } from './components/PinLockModal';
 import { PwaInstallPrompt } from './components/PwaInstallPrompt';
 import { PeriodSettingsModal } from './components/PeriodSettingsModal';
 import { AccountBalances } from './components/AccountBalances';
+import { AutoRecordModal } from './components/AutoRecordModal';
+import { isAutoRecordSupported, syncAutoRecordConnection } from './lib/autoRecord';
 import { PlusCircle, ListOrdered, Loader2 } from 'lucide-react';
 
 const PERIOD_MODE_KEY = 'smart_ledger_period_mode';
@@ -51,6 +53,7 @@ export const App: React.FC = () => {
   // 사용자가 직접 월을 넘겼는지: 월급날 수정 내역이 늦게 로드돼도 보던 기간을 바꾸지 않기 위함
   const monthTouchedRef = useRef(false);
   const [isPeriodSettingsOpen, setIsPeriodSettingsOpen] = useState(false);
+  const [isAutoRecordOpen, setIsAutoRecordOpen] = useState(false);
 
   const periodRange = useMemo(
     () => getPeriodRange(currentMonth, periodMode, paydayOverrides),
@@ -100,6 +103,7 @@ export const App: React.FC = () => {
       }
     }
     initCategories();
+    syncAutoRecordConnection();
 
     getPaydayOverrides().then(overrides => {
       setPaydayOverrides(overrides);
@@ -246,6 +250,7 @@ export const App: React.FC = () => {
         viewMode={viewMode}
         onToggleViewMode={() => setViewMode(prev => (prev === 'mobile' ? 'desktop' : 'mobile'))}
         onLock={() => setIsLocked(true)}
+        onOpenAutoRecord={isAutoRecordSupported ? () => setIsAutoRecordOpen(true) : undefined}
         isRealtimeConnected={isRealtimeConnected}
       />
 
@@ -357,6 +362,10 @@ export const App: React.FC = () => {
         paydayOverrides={paydayOverrides}
         onSetPayday={handleSetPayday}
       />
+
+      {isAutoRecordSupported && (
+        <AutoRecordModal isOpen={isAutoRecordOpen} onClose={() => setIsAutoRecordOpen(false)} />
+      )}
 
       <PinLockModal
         isOpen={isLocked}

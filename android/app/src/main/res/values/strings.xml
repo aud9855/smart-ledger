@@ -2,6 +2,7 @@
 <resources>
     <string name="app_name">스마트 가계부</string>
     <string name="title_activity_main">스마트 가계부</string>
+    <string name="auto_record_service_name">스마트 가계부 자동 등록</string>
     <string name="package_name">com.smartledger.app</string>
     <string name="custom_url_scheme">com.smartledger.app</string>
 </resources>

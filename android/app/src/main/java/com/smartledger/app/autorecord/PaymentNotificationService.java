@@ -1,0 +1,119 @@
+package com.smartledger.app.autorecord;
+
+import android.app.Notification;
+import android.os.Bundle;
+import android.service.notification.NotificationListenerService;
+import android.service.notification.StatusBarNotification;
+import android.util.Log;
+import com.smartledger.app.autorecord.NotificationParser.Kind;
+import com.smartledger.app.autorecord.NotificationParser.Result;
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/**
+ * 사용자가 고른 앱의 알림만 읽어 거래로 등록한다.
+ * 고르지 않은 앱의 알림은 내용을 보지 않고 바로 버린다.
+ */
+public class PaymentNotificationService extends NotificationListenerService {
+
+    private static final String TAG = "AutoRecord";
+
+    private ExecutorService executor;
+    private AutoRecordStore store;
+
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        executor = Executors.newSingleThreadExecutor();
+        store = new AutoRecordStore(this);
+    }
+
+    @Override
+    public void onDestroy() {
+        executor.shutdown();
+        super.onDestroy();
+    }
+
+    /** 재부팅 등으로 연결이 끊긴 동안 온 알림을 이어서 처리한다 */
+    @Override
+    public void onListenerConnected() {
+        StatusBarNotification[] active = getActiveNotifications();
+        executor.execute(() -> {
+            if (active != null && store.isEnabled()) {
+                long lastHandledAt = store.getLastHandledAt();
+                Arrays.sort(active, (a, b) -> Long.compare(a.getPostTime(), b.getPostTime()));
+                for (StatusBarNotification sbn : active) {
+                    if (sbn.getPostTime() > lastHandledAt) handle(sbn);
+                }
+            }
+            TransactionSender.sendOrSchedule(this);
+        });
+    }
+
+    @Override
+    public void onNotificationPosted(StatusBarNotification sbn) {
+        executor.execute(() -> {
+            if (store.isEnabled() && handle(sbn)) TransactionSender.sendOrSchedule(this);
+        });
+    }
+
+    /** @return 전송할 거래가 생겼으면 true */
+    private boolean handle(StatusBarNotification sbn) {
+        JSONObject app = store.findApp(sbn.getPackageName());
+        if (app == null) return false;
+
+        Notification notification = sbn.getNotification();
+        if ((notification.flags & Notification.FLAG_GROUP_SUMMARY) != 0) return false;
+
+        store.markHandled(sbn.getPostTime());
+
+        String account = app.optString("account");
+        boolean sharedApp = AutoRecordStore.ACCOUNT_AUTO.equals(account);
+        Bundle extras = notification.extras;
+        String title = asString(extras.getCharSequence(Notification.EXTRA_TITLE));
+        String text = asString(extras.getCharSequence(Notification.EXTRA_TEXT));
+        String bigText = asString(extras.getCharSequence(Notification.EXTRA_BIG_TEXT));
+        if (bigText.length() > text.length()) text = bigText;
+
+        if (text.trim().isEmpty() || NotificationParser.isVerificationMessage(title, text)) return false;
+        if (sharedApp) {
+            account = NotificationParser.detectAccount(title, text);
+            if (account == null) return false; // 일반 대화는 기록도 남기지 않는다
+        }
+
+        Result result = NotificationParser.parse(account, title, text, store.getTransferWords());
+        boolean isTransaction = result.kind == Kind.INCOME || result.kind == Kind.EXPENSE;
+        try {
+            JSONObject entry = new JSONObject()
+                .put("id", UUID.randomUUID().toString())
+                .put("postedAt", sbn.getPostTime())
+                .put("packageName", sbn.getPackageName())
+                .put("appLabel", app.optString("label"))
+                .put("account", account)
+                .put("title", title)
+                .put("text", text)
+                .put("type", result.kind == Kind.INCOME ? "income" : "expense")
+                .put("amount", result.amount)
+                .put("memo", result.memo)
+                .put("category", result.category)
+                .put(
+                    "status",
+                    isTransaction ? AutoRecordStore.STATUS_PENDING : result.kind.name().toLowerCase(Locale.ROOT)
+                )
+                .put("detail", "");
+            return store.addEntry(entry) && isTransaction;
+        } catch (JSONException e) {
+            Log.e(TAG, "기록을 만들지 못함", e);
+            return false;
+        }
+    }
+
+    private static String asString(CharSequence value) {
+        return value == null ? "" : value.toString();
+    }
+}
