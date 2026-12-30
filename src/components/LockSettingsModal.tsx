@@ -1,6 +1,7 @@
-import React from 'react';
-import { X, Lock, KeyRound, LogOut } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { X, Lock, KeyRound, LogOut, Fingerprint } from 'lucide-react';
 import { KEEP_UNLOCKED_OPTIONS, ScreenLock } from '../lib/screenLock';
+import { BiometricReason, checkBiometric, isBiometricSupported, verifyFingerprint } from '../lib/biometric';
 
 interface LockSettingsModalProps {
   isOpen: boolean;
@@ -8,6 +9,8 @@ interface LockSettingsModalProps {
   lock: ScreenLock | null;
   keepUnlocked: number; // 분
   onChangeKeepUnlocked: (minutes: number) => void;
+  useBiometric: boolean;
+  onChangeUseBiometric: (value: boolean) => void;
   onLockNow: () => void;
   onEditLock: () => void;
   onSignOut: () => Promise<void>;
@@ -19,11 +22,38 @@ export const LockSettingsModal: React.FC<LockSettingsModalProps> = ({
   lock,
   keepUnlocked,
   onChangeKeepUnlocked,
+  useBiometric,
+  onChangeUseBiometric,
   onLockNow,
   onEditLock,
   onSignOut,
 }) => {
+  const [biometric, setBiometric] = useState<BiometricReason | null>(null);
+  const [biometricNotice, setBiometricNotice] = useState('');
+
+  // 휴대폰 설정에서 지문을 등록하고 돌아올 수 있으므로 열 때마다 확인한다
+  useEffect(() => {
+    if (!isOpen || !isBiometricSupported) return;
+    setBiometricNotice('');
+    checkBiometric().then(setBiometric);
+  }, [isOpen]);
+
   if (!isOpen) return null;
+
+  const toggleBiometric = async () => {
+    if (useBiometric) {
+      onChangeUseBiometric(false);
+      return;
+    }
+    // 켜기 전에 이 휴대폰의 지문으로 실제 열리는지 확인한다
+    const result = await verifyFingerprint('취소');
+    if (result.verified) {
+      onChangeUseBiometric(true);
+      setBiometricNotice('');
+    } else if (!result.canceled) {
+      setBiometricNotice(result.message || '지문을 확인하지 못했습니다.');
+    }
+  };
 
   const rowButton =
     'w-full flex items-center justify-center gap-2 py-3 rounded-xl font-bold text-sm transition active:scale-[0.98]';
@@ -79,6 +109,50 @@ export const LockSettingsModal: React.FC<LockSettingsModalProps> = ({
                   : `앱을 벗어난 뒤 ${keepUnlocked}분 안에 돌아오면 바로 열립니다. 앱을 껐다 켜도 같아요.`}
               </p>
             </section>
+
+            {isBiometricSupported && biometric !== null && biometric !== 'no_hardware' && (
+              <section className="space-y-2">
+                <button
+                  role="switch"
+                  aria-checked={useBiometric}
+                  onClick={toggleBiometric}
+                  disabled={biometric !== 'ok' && !useBiometric}
+                  className={`w-full flex items-center justify-between gap-3 p-4 rounded-2xl border text-left transition disabled:opacity-50 ${
+                    useBiometric ? 'bg-indigo-50 border-indigo-100' : 'bg-slate-50 border-slate-200'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <Fingerprint className={`w-6 h-6 shrink-0 ${useBiometric ? 'text-indigo-600' : 'text-slate-400'}`} />
+                    <span>
+                      <span className={`block text-sm font-bold ${useBiometric ? 'text-indigo-700' : 'text-slate-700'}`}>
+                        지문으로 열기 {useBiometric ? '켜짐' : '꺼짐'}
+                      </span>
+                      <span className="block mt-0.5 text-[11px] text-slate-500">
+                        {biometric === 'none_enrolled'
+                          ? '휴대폰 설정에서 지문을 먼저 등록해주세요'
+                          : biometric !== 'ok'
+                            ? '지금은 지문을 쓸 수 없습니다'
+                            : useBiometric
+                              ? `지문이 안 되면 ${lock.method === 'pin' ? 'PIN' : '패턴'}으로 열 수 있어요`
+                              : '누르면 지문을 한 번 확인한 뒤 켜집니다'}
+                      </span>
+                    </span>
+                  </span>
+                  <span
+                    className={`relative w-12 h-7 rounded-full shrink-0 transition-colors ${
+                      useBiometric ? 'bg-indigo-600' : 'bg-slate-300'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-1 left-1 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+                        useBiometric ? 'translate-x-5' : ''
+                      }`}
+                    />
+                  </span>
+                </button>
+                {biometricNotice && <p role="alert" className="text-[11px] font-semibold text-rose-600">{biometricNotice}</p>}
+              </section>
+            )}
 
             <button onClick={onEditLock} className={`${rowButton} bg-slate-100 hover:bg-slate-200 text-slate-700`}>
               <KeyRound className="w-4 h-4" />

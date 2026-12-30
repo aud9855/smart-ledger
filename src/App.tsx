@@ -367,6 +367,8 @@ export const App: React.FC = () => {
         lock={screenLock.lock}
         keepUnlocked={screenLock.keepUnlocked}
         onChangeKeepUnlocked={screenLock.setKeepUnlocked}
+        useBiometric={screenLock.useBiometric}
+        onChangeUseBiometric={screenLock.setUseBiometric}
         onLockNow={() => {
           setIsLockSettingsOpen(false);
           screenLock.lockNow();
@@ -383,6 +385,7 @@ export const App: React.FC = () => {
           key={screenLock.view}
           view={screenLock.view}
           lock={screenLock.lock}
+          useBiometric={screenLock.useBiometric}
           onUnlock={screenLock.unlock}
           onSave={screenLock.save}
           onCancel={() => screenLock.setView(null)}
