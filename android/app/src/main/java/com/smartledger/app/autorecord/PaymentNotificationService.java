@@ -30,6 +30,8 @@ public class PaymentNotificationService extends NotificationListenerService {
     private static final Set<String> FINANCE_APPS =
         new HashSet<>(Arrays.asList("viva.republica.toss", "com.samsung.android.spay"));
 
+    private static final String SAMSUNG_WALLET = "com.samsung.android.spay";
+
     private ExecutorService executor;
     private AutoRecordStore store;
 
@@ -51,6 +53,7 @@ public class PaymentNotificationService extends NotificationListenerService {
     public void onListenerConnected() {
         StatusBarNotification[] active = getActiveNotifications();
         executor.execute(() -> {
+            store.adoptUnknownWalletPayments(SAMSUNG_WALLET);
             if (active != null && store.isEnabled()) {
                 long lastHandledAt = store.getLastHandledAt();
                 Arrays.sort(active, (a, b) -> Long.compare(a.getPostTime(), b.getPostTime()));
@@ -88,8 +91,14 @@ public class PaymentNotificationService extends NotificationListenerService {
         if (bigText.length() > text.length()) text = bigText;
 
         if (text.trim().isEmpty() || NotificationParser.isVerificationMessage(title, text)) return false;
+        String fallbackAccount = "";
         if (sharedApp && FINANCE_APPS.contains(sbn.getPackageName())) {
             account = NotificationParser.detectAccountInFinanceApp(title, text);
+            if (account == null && SAMSUNG_WALLET.equals(sbn.getPackageName())) {
+                // 삼성 월렛 알림에는 카드 이름이 없다. 보통 우체국 카드로 내고, 우체국 잔액이 모자라면 신한 카드다
+                account = AutoRecordStore.WALLET_ACCOUNT;
+                fallbackAccount = AutoRecordStore.WALLET_FALLBACK_ACCOUNT;
+            }
             if (account == null) account = UNKNOWN_ACCOUNT;
         } else if (sharedApp) {
             account = NotificationParser.detectAccount(title, text);
@@ -109,6 +118,7 @@ public class PaymentNotificationService extends NotificationListenerService {
                 .put("packageName", sbn.getPackageName())
                 .put("appLabel", app.optString("label"))
                 .put("account", account)
+                .put("fallbackAccount", isTransaction ? fallbackAccount : "")
                 .put("title", title)
                 .put("text", text)
                 .put("type", result.kind == Kind.INCOME ? "income" : "expense")
