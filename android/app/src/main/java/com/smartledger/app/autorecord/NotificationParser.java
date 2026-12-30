@@ -78,6 +78,10 @@ public final class NotificationParser {
         Pattern.compile("(\\S+?)\\s*님\\s*(?:이|으로부터|에게서)\\s*[0-9,]+\\s*원"),
     };
 
+    /** 토스: "내 우체국은행 통장 → 받는 사람" / "보낸 사람 → 내 신한은행 통장" */
+    private static final Pattern ARROW = Pattern.compile("^(.+?)\\s*→\\s*(.+)$");
+    private static final Pattern MY_ACCOUNT = Pattern.compile("^내\\s");
+
     private static final Pattern WEB_SENT = Pattern.compile("\\[?Web발신\\]?");
 
     private static final Pattern MEMO_NOISE = Pattern.compile(
@@ -93,7 +97,8 @@ public final class NotificationParser {
         "|[0-9]+\\s*원[을를이가]?" +
         "|[0-9]{1,2}[./][0-9]{1,2}" +
         "|[0-9*]{5,}" +
-        "|일시불|할부\\s*[0-9]+\\s*개월"
+        "|일시불|할부\\s*[0-9]+\\s*개월" +
+        "|[₩￦]"
     );
 
     private static final String NOISE_WORDS =
@@ -237,6 +242,15 @@ public final class NotificationParser {
     }
 
     private static String findCounterparty(String account, String body, String withoutAmount) {
+        Matcher arrow = ARROW.matcher(body);
+        if (arrow.matches()) {
+            boolean fromMe = MY_ACCOUNT.matcher(arrow.group(1)).find();
+            boolean toMe = MY_ACCOUNT.matcher(arrow.group(2)).find();
+            if (fromMe != toMe) {
+                String memo = cleanMemo(account, fromMe ? arrow.group(2) : arrow.group(1));
+                if (!memo.isEmpty()) return memo;
+            }
+        }
         for (Pattern pattern : COUNTERPARTY) {
             Matcher m = pattern.matcher(body);
             if (m.find()) {

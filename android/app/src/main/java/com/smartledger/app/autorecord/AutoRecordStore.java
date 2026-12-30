@@ -28,6 +28,9 @@ final class AutoRecordStore {
 
     /** 앱 연결 값: 문구를 보고 계좌를 판별 (문자·카카오톡) */
     static final String ACCOUNT_AUTO = "auto";
+    /** 삼성 월렛 결제를 넣을 계좌와, 그 계좌 잔액이 모자랄 때 대신 넣을 계좌 */
+    static final String WALLET_ACCOUNT = "우체국";
+    static final String WALLET_FALLBACK_ACCOUNT = "신한";
 
     private static final String TAG = "AutoRecord";
     private static final String PREFS = "auto_record";
@@ -37,6 +40,7 @@ final class AutoRecordStore {
     private static final String KEY_URL = "supabaseUrl";
     private static final String KEY_API_KEY = "supabaseKey";
     private static final String KEY_LAST_HANDLED = "lastHandledAt";
+    private static final String KEY_WALLET_ADOPTED = "walletBacklogAdopted";
     private static final String DEFAULT_TRANSFER_WORDS = "[\"카카오페이\",\"신한은행\",\"우체국예금\"]";
 
     private static final int MAX_LOG = 100;
@@ -171,6 +175,50 @@ final class AutoRecordStore {
                 if (id.equals(entry.optString("id"))) setStatus(entry, status, detail);
             }
             writeLog(log);
+        }
+    }
+
+    /** 보낸 계좌가 처음과 달라졌을 때 (잔액 부족으로 다른 계좌) 기록도 고친다 */
+    void updateAccount(String id, String account) {
+        synchronized (LOCK) {
+            JSONArray log = readLog();
+            for (int i = 0; i < log.length(); i++) {
+                JSONObject entry = log.optJSONObject(i);
+                if (!id.equals(entry.optString("id"))) continue;
+                try {
+                    entry.put("account", account);
+                } catch (JSONException e) {
+                    throw new IllegalStateException(e);
+                }
+            }
+            writeLog(log);
+        }
+    }
+
+    /**
+     * 계좌를 몰라 등록하지 못했던 삼성 월렛 결제를 우체국 거래로 한 번만 다시 보낸다.
+     * 그때의 잔액은 알 수 없으므로 신한으로 바꾸지 않는다 (필요하면 앱에서 직접 고친다).
+     */
+    void adoptUnknownWalletPayments(String walletPackage) {
+        synchronized (LOCK) {
+            if (prefs.getBoolean(KEY_WALLET_ADOPTED, false)) return;
+            JSONArray log = readLog();
+            for (int i = 0; i < log.length(); i++) {
+                JSONObject entry = log.optJSONObject(i);
+                boolean isMissed =
+                    walletPackage.equals(entry.optString("packageName")) &&
+                    "unknown".equals(entry.optString("status")) &&
+                    entry.optInt("amount") > 0 &&
+                    !entry.optString("category").isEmpty();
+                if (!isMissed) continue;
+                try {
+                    entry.put("account", WALLET_ACCOUNT).put("fallbackAccount", "");
+                } catch (JSONException e) {
+                    throw new IllegalStateException(e);
+                }
+                setStatus(entry, STATUS_PENDING, "");
+            }
+            if (writeLog(log)) prefs.edit().putBoolean(KEY_WALLET_ADOPTED, true).apply();
         }
     }
 

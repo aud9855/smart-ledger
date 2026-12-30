@@ -73,6 +73,22 @@ public class NotificationParserTest {
     }
 
     @Test
+    public void walletAndTossMemosKeepOnlyCounterparty() {
+        Result wallet = NotificationParser.parse("우체국", "₩4,500 결제 완료", "이마트24 테스트점", java.util.Collections.<String>emptyList());
+        assertEquals(Kind.EXPENSE, wallet.kind);
+        assertEquals(4500, wallet.amount);
+        assertEquals("이마트24 테스트점", wallet.memo);
+
+        Result sent = NotificationParser.parse("우체국", "43,790원 출금", "내 우체국은행 통장 → 토스 홍길동", java.util.Collections.<String>emptyList());
+        assertEquals(Kind.EXPENSE, sent.kind);
+        assertEquals("토스 홍길동", sent.memo);
+
+        Result received = NotificationParser.parse("신한", "10,000원 입금", "홍길동 → 내 신한은행 통장", java.util.Collections.<String>emptyList());
+        assertEquals(Kind.INCOME, received.kind);
+        assertEquals("홍길동", received.memo);
+    }
+
+    @Test
     public void ownTransfersAreNotIncomeOrExpense() {
         assertEquals(Kind.TRANSFER, parse("신한", "신한은행", "출금 30,000원 카카오페이 잔액 1,000원").kind);
         assertEquals(Kind.TRANSFER, parse("카카오페이", "충전 완료", "신한은행 계좌에서 30,000원을 충전했어요").kind);
