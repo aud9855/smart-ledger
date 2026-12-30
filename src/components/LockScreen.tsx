@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
-import { Lock, KeyRound } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Lock, KeyRound, Fingerprint } from 'lucide-react';
+import { verifyFingerprint } from '../lib/biometric';
 import { LockMethod, LockView, ScreenLock } from '../lib/screenLock';
 import { PinPad } from './PinPad';
 import { PatternPad } from './PatternPad';
@@ -7,6 +8,7 @@ import { PatternPad } from './PatternPad';
 interface LockScreenProps {
   view: LockView;
   lock: ScreenLock | null;
+  useBiometric: boolean; // 잠금 해제 화면에서 지문 확인 창을 먼저 띄운다
   onUnlock: () => void;
   onSave: (lock: ScreenLock) => void;
   onCancel: () => void; // 설정·변경을 그만둘 때 (잠금 해제 화면에서는 쓰지 않음)
@@ -23,6 +25,7 @@ const MIN_PATTERN_DOTS = 4;
 export const LockScreen: React.FC<LockScreenProps> = ({
   view,
   lock,
+  useBiometric,
   onUnlock,
   onSave,
   onCancel,
@@ -37,6 +40,21 @@ export const LockScreen: React.FC<LockScreenProps> = ({
 
   const method = step === 'verify' && lock ? lock.method : newMethod;
   const name = METHOD_NAMES[method];
+  const canUseFingerprint = useBiometric && view === 'unlock';
+  const promptedRef = useRef(false);
+
+  const askFingerprint = useCallback(async () => {
+    const result = await verifyFingerprint(`${METHOD_NAMES[lock?.method ?? 'pattern']}으로 열기`);
+    if (result.verified) onUnlock();
+    else if (!result.canceled) setErrorMsg(result.message || '지문을 확인하지 못했습니다.');
+  }, [lock?.method, onUnlock]);
+
+  // 잠금 화면이 뜨면 지문 확인 창을 바로 띄운다 (한 번만)
+  useEffect(() => {
+    if (!canUseFingerprint || promptedRef.current) return;
+    promptedRef.current = true;
+    askFingerprint();
+  }, [canUseFingerprint, askFingerprint]);
 
   const nextRound = () => {
     setIsWrong(false);
@@ -130,6 +148,19 @@ export const LockScreen: React.FC<LockScreenProps> = ({
           <PinPad key={round} onComplete={handleComplete} />
         ) : (
           <PatternPad key={round} onComplete={handleComplete} isError={isWrong} />
+        )}
+
+        {canUseFingerprint && (
+          <button
+            onClick={() => {
+              setErrorMsg('');
+              askFingerprint();
+            }}
+            className="mt-5 w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 font-bold text-sm transition"
+          >
+            <Fingerprint className="w-5 h-5" />
+            지문으로 열기
+          </button>
         )}
 
         <button

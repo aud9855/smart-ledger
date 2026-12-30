@@ -24,6 +24,7 @@ const LOCK_KEY = 'smart_ledger_lock';
 const LEGACY_PIN_KEY = 'smart_ledger_pin'; // 패턴 추가 전에 쓰던 PIN 저장 위치
 const KEEP_UNLOCKED_KEY = 'smart_ledger_keep_unlocked_min';
 const LAST_USED_KEY = 'smart_ledger_last_used_at';
+const BIOMETRIC_KEY = 'smart_ledger_biometric'; // '1'이면 지문으로도 연다 (안드로이드 앱)
 
 function loadScreenLock(): ScreenLock | null {
   const saved = localStorage.getItem(LOCK_KEY);
@@ -42,6 +43,7 @@ export function clearScreenLock() {
   localStorage.removeItem(LOCK_KEY);
   localStorage.removeItem(LEGACY_PIN_KEY);
   localStorage.removeItem(LAST_USED_KEY);
+  localStorage.removeItem(BIOMETRIC_KEY);
 }
 
 function loadKeepUnlocked(): number {
@@ -66,6 +68,7 @@ export function useScreenLock() {
     loadScreenLock() && !isRecentlyUsed() ? 'unlock' : null
   );
   const [keepUnlocked, setKeepUnlockedState] = useState(loadKeepUnlocked);
+  const [useBiometric, setUseBiometricState] = useState(() => localStorage.getItem(BIOMETRIC_KEY) === '1');
 
   useEffect(() => {
     if (!lock) return;
@@ -110,5 +113,22 @@ export function useScreenLock() {
     setKeepUnlockedState(minutes);
   }, []);
 
-  return { lock, view, setView, keepUnlocked, setKeepUnlocked, unlock, save, lockNow };
+  const setUseBiometric = useCallback((value: boolean) => {
+    if (value) localStorage.setItem(BIOMETRIC_KEY, '1');
+    else localStorage.removeItem(BIOMETRIC_KEY);
+    setUseBiometricState(value);
+  }, []);
+
+  return {
+    lock,
+    view,
+    setView,
+    keepUnlocked,
+    setKeepUnlocked,
+    useBiometric,
+    setUseBiometric,
+    unlock,
+    save,
+    lockNow,
+  };
 }
