@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Transaction, Category, PAYMENT_METHODS } from '../types';
+import { Transaction, Category, PAYMENT_METHODS, isTransfer } from '../types';
 import { AccountBalances } from './AccountBalances';
 import { CategoryIcon } from './CategoryIcon';
 import { toLocalDateKey } from '../lib/date';
@@ -61,13 +61,13 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   // 통계 계산
   const totalExpense = useMemo(() => {
     return transactions
-      .filter(t => t.type === 'expense')
+      .filter(t => t.type === 'expense' && !isTransfer(t))
       .reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
 
   const totalIncome = useMemo(() => {
     return transactions
-      .filter(t => t.type === 'income')
+      .filter(t => t.type === 'income' && !isTransfer(t))
       .reduce((sum, t) => sum + t.amount, 0);
   }, [transactions]);
 
@@ -78,7 +78,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   const categoryChartData = useMemo(() => {
     const map = new Map<string, number>();
     transactions
-      .filter(t => t.type === 'expense')
+      .filter(t => t.type === 'expense' && !isTransfer(t))
       .forEach(t => {
         map.set(t.category_name, (map.get(t.category_name) || 0) + t.amount);
       });
@@ -121,6 +121,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
     }
 
     transactions.forEach(t => {
+      if (isTransfer(t)) return;
       const entry = dataMap.get(toLocalDateKey(t.transacted_at));
       if (entry) {
         if (t.type === 'expense') {
@@ -216,7 +217,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               <span className="text-sm font-semibold text-slate-500 ml-1">원</span>
             </div>
             <span className="text-[11px] text-slate-400 mt-1 block">
-              {transactions.filter(t => t.type === 'expense').length}건 결제
+              {transactions.filter(t => t.type === 'expense' && !isTransfer(t)).length}건 결제
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center">
@@ -233,7 +234,7 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
               <span className="text-sm font-semibold text-slate-500 ml-1">원</span>
             </div>
             <span className="text-[11px] text-slate-400 mt-1 block">
-              {transactions.filter(t => t.type === 'income').length}건 입금
+              {transactions.filter(t => t.type === 'income' && !isTransfer(t)).length}건 입금
             </span>
           </div>
           <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">

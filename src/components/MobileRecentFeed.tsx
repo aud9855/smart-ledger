@@ -1,5 +1,5 @@
 import React from 'react';
-import { Transaction } from '../types';
+import { Transaction, isTransfer } from '../types';
 import { CategoryIcon } from './CategoryIcon';
 import { parseLocalDateKey, toLocalDateKey } from '../lib/date';
 import { Trash2, Edit2, TrendingDown, TrendingUp, Calendar, PiggyBank } from 'lucide-react';
@@ -25,11 +25,11 @@ export const MobileRecentFeed: React.FC<MobileRecentFeedProps> = ({
   const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
 
   const totalExpense = transactions
-    .filter(t => t.type === 'expense')
+    .filter(t => t.type === 'expense' && !isTransfer(t))
     .reduce((sum, t) => sum + t.amount, 0);
 
   const totalIncome = transactions
-    .filter(t => t.type === 'income')
+    .filter(t => t.type === 'income' && !isTransfer(t))
     .reduce((sum, t) => sum + t.amount, 0);
 
   const netBalance = totalIncome - totalExpense;
@@ -106,7 +106,7 @@ export const MobileRecentFeed: React.FC<MobileRecentFeedProps> = ({
           {sortedDates.map(dateKey => {
             const list = grouped[dateKey];
             const dayExpense = list
-              .filter(t => t.type === 'expense')
+              .filter(t => t.type === 'expense' && !isTransfer(t))
               .reduce((sum, t) => sum + t.amount, 0);
 
             return (
