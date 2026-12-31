@@ -1,5 +1,5 @@
 import React, { useState, useMemo } from 'react';
-import { Transaction, Category, AccountBalance, PAYMENT_METHODS } from '../types';
+import { Transaction, Category, PAYMENT_METHODS } from '../types';
 import { AccountBalances } from './AccountBalances';
 import { CategoryIcon } from './CategoryIcon';
 import { toLocalDateKey } from '../lib/date';
@@ -36,8 +36,6 @@ interface DesktopDashboardProps {
   onAddTransaction: () => void;
   onEditTransaction: (tx: Transaction) => void;
   onDeleteTransaction: (id: string) => void;
-  accountBalances: AccountBalance[] | null;
-  onSetAccountBalance: (name: string, balance: number) => Promise<void>;
   currentMonth: string;
   periodStart: Date;
   periodEnd: Date; // 미포함
@@ -50,8 +48,6 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
   onAddTransaction,
   onEditTransaction,
   onDeleteTransaction,
-  accountBalances,
-  onSetAccountBalance,
   currentMonth,
   periodStart,
   periodEnd,
@@ -206,8 +202,8 @@ export const DesktopDashboard: React.FC<DesktopDashboardProps> = ({
 
   return (
     <div className="space-y-6 pb-12 max-w-7xl mx-auto px-4 sm:px-6">
-      {/* 0. 계좌별 현재 잔액 */}
-      <AccountBalances balances={accountBalances} onSetBalance={onSetAccountBalance} />
+      {/* 0. 계좌별 이번 달 수입−지출 (매달 0원부터) */}
+      <AccountBalances transactions={transactions} />
 
       {/* 1. 상단 KPI 카드 그리드 */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">

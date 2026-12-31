@@ -63,26 +63,6 @@ final class SupabaseHttp {
         }
     }
 
-    static Response get(String baseUrl, String path, String apiKey, String accessToken) throws IOException {
-        HttpURLConnection connection = (HttpURLConnection) new URL(
-            baseUrl.replaceAll("/+$", "") + path
-        ).openConnection();
-        try {
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(TIMEOUT_MS);
-            connection.setReadTimeout(TIMEOUT_MS);
-            connection.setRequestProperty("apikey", apiKey);
-            if (accessToken != null) {
-                connection.setRequestProperty("Authorization", "Bearer " + accessToken);
-            }
-            int code = connection.getResponseCode();
-            boolean success = code >= 200 && code < 300;
-            return new Response(code, success ? readAll(connection.getInputStream()) : "");
-        } finally {
-            connection.disconnect();
-        }
-    }
-
     private static String readAll(InputStream in) throws IOException {
         try (InputStream input = in) {
             ByteArrayOutputStream out = new ByteArrayOutputStream();

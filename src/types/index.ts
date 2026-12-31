@@ -1,18 +1,9 @@
 export type TransactionType = 'expense' | 'income';
 
-/** 돈이 실제로 들어있는 곳 (잔액 집계 단위). 순서가 화면 표시 순서 */
+/** 돈이 나가고 들어오는 계좌 (계좌별 이번 달 합계 단위). 순서가 화면 표시 순서 */
 export const PAYMENT_METHODS = ['우체국', '신한', '카카오페이', '현금'] as const;
 
 export type PaymentMethod = (typeof PAYMENT_METHODS)[number];
-
-/** 계좌별 현재 잔액 (account_balances 뷰) */
-export interface AccountBalance {
-  name: string;
-  base_balance: number; // 기준 시점 잔액 (직접 맞춘 값)
-  base_at: string; // 이 시각 이후 거래만 잔액에 반영
-  balance: number;
-  tx_count: number;
-}
 
 export interface Category {
   id: string;

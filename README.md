@@ -37,8 +37,7 @@
 * **📱 모바일 3초 간편 수동 입력 (PWA):**
   * 계산기형 전용 숫자 키패드 및 `+1만`, `+5만`, `+10만` 퀵 버튼
   * 우체국, 신한, 카카오페이, 현금 원터치 결제수단 선택
-  * 계좌별 현재 잔액(총합 + 계좌별) 조회 — `schema_accounts.sql` 실행 필요
-  * 카카오페이 잔액이 모자라면 부족한 만큼 우체국에서 자동 충전된 것으로 계산 (수입·지출에는 넣지 않음)
+  * 계좌별 이번 달 수입−지출(총합 + 계좌별) — 기간이 바뀌면 모든 계좌가 0원부터 다시 시작 (실제 통장 잔액은 기록하지 않음)
   * 일별/최근 내역 타임라인 피드
 * **🖥️ PC 종합 분석 대시보드 (Desktop):**
   * **상단 KPI 4종:** 이번 달 총 지출, 총 수입, 순 잔액, 목표 예산 사용률 프로그레스 바
@@ -156,5 +155,5 @@ npm run build:exe
 
 1. **기본 스키마:** [`schema.sql`](./schema.sql) - 테이블 및 기본 15종 카테고리 생성
 2. **자동화 스키마:** [`schema_automation.sql`](./schema_automation.sql) - 3분 중복 방지 및 상호명 자동 카테고리 분류 트리거
-3. **선택 스키마:** [`schema_accounts.sql`](./schema_accounts.sql) - 계좌별 잔액, [`schema_payday.sql`](./schema_payday.sql) - 월급날 직접 수정
+3. **선택 스키마:** [`schema_accounts.sql`](./schema_accounts.sql) - 예전 계좌 잔액 기능용(지금 화면에서는 쓰지 않음), [`schema_payday.sql`](./schema_payday.sql) - 월급날 직접 수정
 4. **접근 제한 (마지막에 실행):** [`schema_auth.sql`](./schema_auth.sql) - 로그인한 본인만 읽고 쓰도록 잠금. 실행 전에 [로그인 가이드](./LOGIN_GUIDE.md)의 순서를 확인하세요.
