@@ -161,6 +161,16 @@ public final class NotificationParser {
     }
 
     /**
+     * 은행·간편결제 이름이 하나도 없는 결제 알림인지 (삼성 월렛: "₩4,500 결제 완료" / "가맹점").
+     * 이름이 섞여 애매하거나 결제가 아닌 알림(포인트, 교통카드 충전)은 false.
+     */
+    public static boolean isUnnamedWalletPayment(String title, String body) {
+        String text = join(title, body);
+        if (BANK_NAME.matcher(text).find() || text.contains("카카오페이")) return false;
+        return nonNull(title).contains("결제");
+    }
+
+    /**
      * @param account       이 알림이 속한 계좌 (우체국 / 신한 / 카카오페이)
      * @param transferWords 상대방에 이 단어가 있으면 내 계좌 간 이체로 본다
      */

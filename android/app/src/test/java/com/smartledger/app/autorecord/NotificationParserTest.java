@@ -73,6 +73,15 @@ public class NotificationParserTest {
     }
 
     @Test
+    public void onlyUnnamedWalletPaymentsGoToDefaultAccount() {
+        assertTrue(NotificationParser.isUnnamedWalletPayment("₩4,500 결제 완료", "이마트24 테스트점"));
+        assertFalse(NotificationParser.isUnnamedWalletPayment("₩12,000 결제 완료", "신한카드 우체국"));
+        assertFalse(NotificationParser.isUnnamedWalletPayment("₩3,000 결제 완료", "신한카드"));
+        assertFalse(NotificationParser.isUnnamedWalletPayment("포인트 500원 적립", "삼성 월렛"));
+        assertFalse(NotificationParser.isUnnamedWalletPayment("교통카드 10,000원 충전", "티머니"));
+    }
+
+    @Test
     public void walletAndTossMemosKeepOnlyCounterparty() {
         Result wallet = NotificationParser.parse("우체국", "₩4,500 결제 완료", "이마트24 테스트점", java.util.Collections.<String>emptyList());
         assertEquals(Kind.EXPENSE, wallet.kind);

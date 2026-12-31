@@ -39,7 +39,6 @@ final class AutoRecordStore {
     private static final String KEY_URL = "supabaseUrl";
     private static final String KEY_API_KEY = "supabaseKey";
     private static final String KEY_LAST_HANDLED = "lastHandledAt";
-    private static final String KEY_WALLET_ADOPTED = "walletBacklogAdopted";
     private static final String DEFAULT_TRANSFER_WORDS = "[\"카카오페이\",\"신한은행\",\"우체국예금\"]";
 
     private static final int MAX_LOG = 100;
@@ -174,32 +173,6 @@ final class AutoRecordStore {
                 if (id.equals(entry.optString("id"))) setStatus(entry, status, detail);
             }
             writeLog(log);
-        }
-    }
-
-    /**
-     * 계좌를 몰라 등록하지 못했던 삼성 월렛 결제를 우체국 거래로 한 번만 다시 보낸다.
-     */
-    void adoptUnknownWalletPayments(String walletPackage) {
-        synchronized (LOCK) {
-            if (prefs.getBoolean(KEY_WALLET_ADOPTED, false)) return;
-            JSONArray log = readLog();
-            for (int i = 0; i < log.length(); i++) {
-                JSONObject entry = log.optJSONObject(i);
-                boolean isMissed =
-                    walletPackage.equals(entry.optString("packageName")) &&
-                    "unknown".equals(entry.optString("status")) &&
-                    entry.optInt("amount") > 0 &&
-                    !entry.optString("category").isEmpty();
-                if (!isMissed) continue;
-                try {
-                    entry.put("account", WALLET_ACCOUNT);
-                } catch (JSONException e) {
-                    throw new IllegalStateException(e);
-                }
-                setStatus(entry, STATUS_PENDING, "");
-            }
-            if (writeLog(log)) prefs.edit().putBoolean(KEY_WALLET_ADOPTED, true).apply();
         }
     }
 

@@ -154,36 +154,6 @@ public class TransactionSenderTest {
         return id;
     }
 
-    @Test
-    public void missedWalletPaymentsAreSentOnceAsPostOffice() throws Exception {
-        logIn();
-        String id = UUID.randomUUID().toString();
-        store.addEntry(
-            new JSONObject()
-                .put("id", id)
-                .put("postedAt", POSTED_AT)
-                .put("packageName", "com.samsung.android.spay")
-                .put("title", "결제")
-                .put("text", "편의점")
-                .put("account", "계좌 미확인")
-                .put("type", "expense")
-                .put("amount", 4500)
-                .put("memo", "편의점")
-                .put("category", "기타지출")
-                .put("status", "unknown")
-                .put("detail", "앱의 계좌를 직접 골라주세요")
-        );
-        store.adoptUnknownWalletPayments("com.samsung.android.spay");
-        assertEquals("pending", statusOf(id));
-        TransactionSender.flush(context);
-        assertEquals("saved", statusOf(id));
-        assertEquals("우체국", supabase.lastInsert.getString("payment_method"));
-
-        store.updateStatus(id, "unknown", "");
-        store.adoptUnknownWalletPayments("com.samsung.android.spay");
-        assertEquals("unknown", statusOf(id));
-    }
-
     private String statusOf(String id) {
         JSONArray log = store.getLog();
         for (int i = 0; i < log.length(); i++) {

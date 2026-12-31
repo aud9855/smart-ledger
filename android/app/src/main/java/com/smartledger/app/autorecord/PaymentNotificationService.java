@@ -53,7 +53,6 @@ public class PaymentNotificationService extends NotificationListenerService {
     public void onListenerConnected() {
         StatusBarNotification[] active = getActiveNotifications();
         executor.execute(() -> {
-            store.adoptUnknownWalletPayments(SAMSUNG_WALLET);
             if (active != null && store.isEnabled()) {
                 long lastHandledAt = store.getLastHandledAt();
                 Arrays.sort(active, (a, b) -> Long.compare(a.getPostTime(), b.getPostTime()));
@@ -93,8 +92,9 @@ public class PaymentNotificationService extends NotificationListenerService {
         if (text.trim().isEmpty() || NotificationParser.isVerificationMessage(title, text)) return false;
         if (sharedApp && FINANCE_APPS.contains(sbn.getPackageName())) {
             account = NotificationParser.detectAccountInFinanceApp(title, text);
-            if (account == null && SAMSUNG_WALLET.equals(sbn.getPackageName())) {
-                // 삼성 월렛 알림에는 카드 이름이 없다. 보통 우체국 카드로 낸다 (다르면 앱에서 직접 고친다)
+            boolean isWallet = SAMSUNG_WALLET.equals(sbn.getPackageName());
+            if (account == null && isWallet && NotificationParser.isUnnamedWalletPayment(title, text)) {
+                // 삼성 월렛 결제 알림에는 카드 이름이 없다. 보통 우체국 카드로 낸다 (다르면 앱에서 직접 고친다)
                 account = AutoRecordStore.WALLET_ACCOUNT;
             }
             if (account == null) account = UNKNOWN_ACCOUNT;
