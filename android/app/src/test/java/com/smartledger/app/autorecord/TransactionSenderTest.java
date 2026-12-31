@@ -43,8 +43,6 @@ public class TransactionSenderTest {
         int forcedInsertCode = 0;
         int forcedRefreshCode = 0;
         boolean dropAsDuplicate = false;
-        Long postBalance = null; // null이면 계좌 없음
-        int balanceReads = 0;
         final Set<String> savedIds = new HashSet<>();
         JSONObject lastInsert;
 
@@ -59,7 +57,6 @@ public class TransactionSenderTest {
                     return respond(isAuthorized(request) ? 204 : 401, "");
                 }
                 if (path.startsWith("/rest/v1/transactions")) return insert(request);
-                if (path.startsWith("/rest/v1/account_balances")) return balance(request);
                 return respond(404, "{}");
             } catch (JSONException e) {
                 return respond(400, "{}");
@@ -91,13 +88,6 @@ public class TransactionSenderTest {
             if (dropAsDuplicate) return respond(201, "[]");
             if (!savedIds.add(lastInsert.getString("id"))) return respond(409, "{}");
             return respond(201, "[{\"id\":\"" + lastInsert.getString("id") + "\"}]");
-        }
-
-        private MockResponse balance(RecordedRequest request) {
-            balanceReads++;
-            if (!isAuthorized(request)) return respond(401, "{}");
-            if (!request.getPath().contains("name=eq.%EC%9A%B0%EC%B2%B4%EA%B5%AD")) return respond(400, "{}");
-            return respond(200, postBalance == null ? "[]" : "[{\"balance\":" + postBalance + "}]");
         }
 
         private boolean isAuthorized(RecordedRequest request) {
@@ -164,72 +154,6 @@ public class TransactionSenderTest {
         return id;
     }
 
-    private String addWalletPayment(int amount) throws Exception {
-        String id = UUID.randomUUID().toString();
-        store.addEntry(
-            new JSONObject()
-                .put("id", id)
-                .put("postedAt", POSTED_AT + amount)
-                .put("packageName", "com.samsung.android.spay")
-                .put("title", "결제 " + amount)
-                .put("text", "편의점")
-                .put("account", AutoRecordStore.WALLET_ACCOUNT)
-                .put("fallbackAccount", AutoRecordStore.WALLET_FALLBACK_ACCOUNT)
-                .put("type", "expense")
-                .put("amount", amount)
-                .put("memo", "편의점")
-                .put("category", "기타지출")
-                .put("status", AutoRecordStore.STATUS_PENDING)
-                .put("detail", "")
-        );
-        return id;
-    }
-
-    private String fieldOf(String id, String field) {
-        JSONArray log = store.getLog();
-        for (int i = 0; i < log.length(); i++) {
-            if (id.equals(log.optJSONObject(i).optString("id"))) return log.optJSONObject(i).optString(field);
-        }
-        return null;
-    }
-
-    @Test
-    public void walletPaymentUsesPostOfficeUntilBalanceRunsShort() throws Exception {
-        logIn();
-        supabase.postBalance = 5000L;
-        String enough = addWalletPayment(5000);
-        TransactionSender.flush(context);
-        assertEquals("saved", statusOf(enough));
-        assertEquals("우체국", supabase.lastInsert.getString("payment_method"));
-        assertEquals("우체국", fieldOf(enough, "account"));
-
-        supabase.postBalance = 5999L;
-        String shortOf = addWalletPayment(6000);
-        TransactionSender.flush(context);
-        assertEquals("saved", statusOf(shortOf));
-        assertEquals("신한", supabase.lastInsert.getString("payment_method"));
-        assertEquals("신한", fieldOf(shortOf, "account"));
-        assertTrue(fieldOf(shortOf, "detail").contains("잔액"));
-
-        // 가계부에 우체국 계좌가 없으면 그대로 우체국
-        supabase.postBalance = null;
-        String noAccount = addWalletPayment(7000);
-        TransactionSender.flush(context);
-        assertEquals("우체국", supabase.lastInsert.getString("payment_method"));
-    }
-
-    @Test
-    public void walletBalanceCheckRefreshesRejectedToken() throws Exception {
-        logIn();
-        supabase.accessToken = "revoked-by-server";
-        supabase.postBalance = 0L;
-        String id = addWalletPayment(1200);
-        assertTrue(TransactionSender.flush(context));
-        assertEquals("saved", statusOf(id));
-        assertEquals("신한", supabase.lastInsert.getString("payment_method"));
-        assertEquals(1, supabase.refreshCount);
-    }
-
     @Test
     public void missedWalletPaymentsAreSentOnceAsPostOffice() throws Exception {
         logIn();
@@ -254,7 +178,6 @@ public class TransactionSenderTest {
         TransactionSender.flush(context);
         assertEquals("saved", statusOf(id));
         assertEquals("우체국", supabase.lastInsert.getString("payment_method"));
-        assertEquals(0, supabase.balanceReads);
 
         store.updateStatus(id, "unknown", "");
         store.adoptUnknownWalletPayments("com.samsung.android.spay");
